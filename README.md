@@ -125,3 +125,19 @@ database at `DB_PATH=/data/clinicare.db`.
 - Patient accounts with booking history
 - Per-doctor analytics (busiest days, no-show rate)
 - Multi-clinic tenancy
+
+## Tests
+
+```bash
+npm test
+```
+
+The suite covers booking, the slot rules, double booking and the admin routes.
+
+## How this was built
+
+I chose the idea, wrote the requirements and decided what shipped.
+An AI assistant wrote a large part of the code with me, including most of the first drafts.
+I reviewed every file, ran the app and the tests, and fixed what broke.
+When something did not match what I wanted, I changed it or had it redone.
+The limits above are things I ran into while testing, not guesses.
