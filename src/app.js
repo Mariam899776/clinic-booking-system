@@ -164,12 +164,16 @@ function createApp(db) {
     if (!row || row.expires_at < new Date().toISOString()) return null;
     return row;
   }
+  // Every admin route goes through this. The session is looked up in the database, so a
+  // stolen cookie stops working as soon as the session row is gone or expires.
   function requireAdmin(req, res, next) {
     if (!adminFromReq(req)) return res.status(401).json({ error: 'سجّل دخول الأول' });
     next();
   }
 
   app.post('/api/admin/login', loginLimiter, (req, res) => {
+    // The first password typed on a fresh database becomes the admin password, and it is
+    // stored as a scrypt hash. After that the stored hash decides.
     const password = String((req.body || {}).password || '');
     if (!password || password.length < 6) return res.status(400).json({ error: 'الباسورد لازم يكون 6 حروف على الأقل' });
     const stored = getSetting(db, 'admin_password_hash');
