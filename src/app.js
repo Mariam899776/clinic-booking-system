@@ -178,6 +178,16 @@ function createApp(db) {
     if (!password || password.length < 6) return res.status(400).json({ error: 'الباسورد لازم يكون 6 حروف على الأقل' });
     const stored = getSetting(db, 'admin_password_hash');
     if (!stored) {
+      // Nobody becomes the admin just by being the first visitor: the deployment's
+      // ADMIN_SETUP_TOKEN has to come with the first password. Once a password is stored
+      // this is never asked for again.
+      const expected = String(process.env.ADMIN_SETUP_TOKEN || '');
+      const given = String((req.body || {}).setup_token || '');
+      const ok = expected.length > 0 && expected.length === given.length &&
+        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(given));
+      if (!ok) {
+        return res.status(403).json({ error: 'مفيش باسورد إدارة لسه. حطي ADMIN_SETUP_TOKEN في إعدادات السيرفر واكتبيه هنا عشان تعملي أول باسورد.' });
+      }
       setSetting(db, 'admin_password_hash', hashPassword(password));
     } else if (!verifyPassword(password, stored)) {
       return res.status(401).json({ error: 'الباسورد غلط' });

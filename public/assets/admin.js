@@ -27,13 +27,15 @@ function timeToMins(v) { const [h, m] = v.split(':').map(Number); return h * 60 
 
 $('#loginBtn').onclick = async () => {
   try {
-    const r = await api('/api/admin/login', { body: { password: $('#adminPass').value } });
+    const r = await api('/api/admin/login', { body: { password: $('#adminPass').value, setup_token: ($('#setupToken') || {}).value || '' } });
     $('#loginCard').classList.add('hidden');
     $('#adminLayout').classList.remove('hidden');
     if (r.firstRun) toast('اتعمل باسورد الإدارة — احفظه كويس');
     loadAll();
   } catch (e) {
     const el = $('#loginError'); el.textContent = e.message; el.classList.remove('hidden');
+    // A fresh deployment needs its setup token with the first password.
+    if (String(e.message).includes('ADMIN_SETUP_TOKEN')) $('#setupToken').classList.remove('hidden');
   }
 };
 $('#adminPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('#loginBtn').click(); });

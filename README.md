@@ -19,8 +19,10 @@ statuses, doctors, working hours, days off, and clinic info.
 - Fully responsive, Arabic RTL, works on any phone
 
 **Admin side** (`/admin.html`)
-- First visit sets the admin password (PBKDF-style scrypt hash; the password is never stored
-  in plain text and never known by anyone else)
+- The first visit sets the admin password, and on a fresh deployment that first password is
+  only accepted together with the `ADMIN_SETUP_TOKEN` environment variable, so the first
+  visitor cannot claim the dashboard (PBKDF-style scrypt hash; the password is never stored
+  in plain text). Later logins only ask for the password.
 - Dashboard: today's bookings, upcoming, totals
 - All bookings with day/status filters; move a booking through its lifecycle:
   confirmed → arrived / no-show / cancelled
@@ -77,7 +79,7 @@ Public:
 - `POST /api/bookings/:ref/cancel` — cancel by ref + phone
 
 Admin (cookie session):
-- `POST /api/admin/login` — first call sets the password
+- `POST /api/admin/login` — first call sets the password (needs `setup_token` matching `ADMIN_SETUP_TOKEN`), later calls just log in
 - `GET  /api/admin/summary` · `GET /api/admin/bookings?day=&status=`
 - `POST /api/admin/bookings/:id/status`
 - `GET|POST /api/admin/doctors` · `POST /api/admin/doctors/:id`
@@ -111,7 +113,7 @@ database at `DB_PATH=/data/clinicare.db`.
   sync with bookings.
 - **The unique partial index is the safety net**, the in-request availability check is the
   UX; even if two requests race past the check, the database rejects the second insert.
-- **First-run password** pattern means no default credentials exist anywhere.
+- **First-run password** pattern means no default credentials exist anywhere, and the first password needs the deployment's `ADMIN_SETUP_TOKEN`.
 
 ## Screenshots
 

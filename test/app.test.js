@@ -8,6 +8,8 @@ const { cairoParts, addDays } = require('../src/slots');
 
 let server, base, db, cookie;
 
+process.env.ADMIN_SETUP_TOKEN = 'test-setup-token';
+
 before(async () => {
   db = openDb(':memory:');
   seedIfEmpty(db);
@@ -113,7 +115,13 @@ test('admin: first login sets password, wrong password rejected, session works',
   let r = await api('/api/admin/summary');
   assert.equal(r.status, 401);
 
-  r = await api('/api/admin/login', { body: { password: 'secret1' } });
+  // The first password only counts with the deployment's setup token.
+  const noToken = await api('/api/admin/login', { body: { password: 'secret1' } });
+  assert.equal(noToken.status, 403);
+  const badToken = await api('/api/admin/login', { body: { password: 'secret1', setup_token: 'nope' } });
+  assert.equal(badToken.status, 403);
+
+  r = await api('/api/admin/login', { body: { password: 'secret1', setup_token: 'test-setup-token' } });
   assert.equal(r.status, 200);
   assert.equal(r.data.firstRun, true);
   cookie = r.headers.get('set-cookie').split(';')[0];
@@ -123,6 +131,10 @@ test('admin: first login sets password, wrong password rejected, session works',
 
   const wrong = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'wrong-password' }) });
   assert.equal(wrong.status, 401);
+
+  // Once a password exists, the setup token is never needed again.
+  const again = await fetch(base + '/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'secret1' }) });
+  assert.equal(again.status, 200);
 });
 
 test('admin: change booking status through the lifecycle', async () => {
