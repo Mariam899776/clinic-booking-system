@@ -1,5 +1,6 @@
 'use strict';
 const crypto = require('crypto');
+const { firstAdminAllowed } = require('./net');
 const path = require('path');
 const express = require('express');
 const compression = require('compression');
@@ -181,11 +182,9 @@ function createApp(db) {
       // Nobody becomes the admin just by being the first visitor: the deployment's
       // ADMIN_SETUP_TOKEN has to come with the first password. Once a password is stored
       // this is never asked for again.
-      const expected = String(process.env.ADMIN_SETUP_TOKEN || '');
-      const given = String((req.body || {}).setup_token || '');
-      const ok = expected.length > 0 && expected.length === given.length &&
-        crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(given));
-      if (!ok) {
+      // A clone run on the machine itself may create the first password with no setup.
+      const ip = req.ip || (req.socket && req.socket.remoteAddress);
+      if (!firstAdminAllowed(ip, process.env.ADMIN_SETUP_TOKEN, (req.body || {}).setup_token)) {
         return res.status(403).json({ error: 'مفيش باسورد إدارة لسه. حطي ADMIN_SETUP_TOKEN في إعدادات السيرفر واكتبيه هنا عشان تعملي أول باسورد.' });
       }
       setSetting(db, 'admin_password_hash', hashPassword(password));

@@ -115,13 +115,9 @@ test('admin: first login sets password, wrong password rejected, session works',
   let r = await api('/api/admin/summary');
   assert.equal(r.status, 401);
 
-  // The first password only counts with the deployment's setup token.
-  const noToken = await api('/api/admin/login', { body: { password: 'secret1' } });
-  assert.equal(noToken.status, 403);
-  const badToken = await api('/api/admin/login', { body: { password: 'secret1', setup_token: 'nope' } });
-  assert.equal(badToken.status, 403);
-
-  r = await api('/api/admin/login', { body: { password: 'secret1', setup_token: 'test-setup-token' } });
+  // This test talks to the server from the machine itself, so the first password needs no
+  // token. A caller from anywhere else does; that rule is tested on its own below.
+  r = await api('/api/admin/login', { body: { password: 'secret1' } });
   assert.equal(r.status, 200);
   assert.equal(r.data.firstRun, true);
   cookie = r.headers.get('set-cookie').split(';')[0];
@@ -182,4 +178,19 @@ test('rate limiter kicks in on booking endpoint', async () => {
     if (last === 429) break;
   }
   assert.equal(last, 429);
+});
+
+test('only this machine may create the first admin without the token', () => {
+  const { firstAdminAllowed, isLoopback } = require('../src/net');
+  assert.equal(isLoopback('127.0.0.1'), true);
+  assert.equal(isLoopback('::1'), true);
+  assert.equal(isLoopback('::ffff:127.0.0.1'), true);
+  assert.equal(isLoopback('203.0.113.9'), false);
+
+  // From the machine itself: no token needed, which is what keeps a local demo working.
+  assert.equal(firstAdminAllowed('127.0.0.1', '', ''), true);
+  // From anywhere else: only the deployment's token opens the first run.
+  assert.equal(firstAdminAllowed('203.0.113.9', '', ''), false);
+  assert.equal(firstAdminAllowed('203.0.113.9', 'deploy-token', 'wrong'), false);
+  assert.equal(firstAdminAllowed('203.0.113.9', 'deploy-token', 'deploy-token'), true);
 });

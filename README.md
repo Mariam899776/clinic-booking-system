@@ -20,8 +20,9 @@ statuses, doctors, working hours, days off, and clinic info.
 
 **Admin side** (`/admin.html`)
 - The first visit sets the admin password, and on a fresh deployment that first password is
-  only accepted together with the `ADMIN_SETUP_TOKEN` environment variable, so the first
-  visitor cannot claim the dashboard (PBKDF-style scrypt hash; the password is never stored
+  only accepted together with the `ADMIN_SETUP_TOKEN` environment variable, unless the request
+  comes from the machine itself (a clone run locally), so the first visitor from the internet
+  cannot claim the dashboard (PBKDF-style scrypt hash; the password is never stored
   in plain text). Later logins only ask for the password.
 - Dashboard: today's bookings, upcoming, totals
 - All bookings with day/status filters; move a booking through its lifecycle:
