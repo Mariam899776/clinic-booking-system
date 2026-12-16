@@ -2,6 +2,12 @@
 const $ = s => document.querySelector(s);
 const state = { doctors: [], doctor: null, availability: null, day: null, slot: null };
 
+// Everything that comes from the database (doctor names, the clinic info, a booking
+// made on another phone) is escaped before it goes into the page, so a name that
+// contains markup shows up as text instead of becoming part of the page.
+const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g,
+  (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
 const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const STATUS_AR = { confirmed: 'مؤكد', arrived: 'وصل', cancelled: 'ملغي', no_show: 'محضرش' };
 
@@ -35,8 +41,8 @@ async function init() {
   $('#clinicName').textContent = clinic.name;
   document.title = `${clinic.name} — احجز ميعادك أونلاين`;
   if (clinic.about) $('#clinicAbout').textContent = clinic.about;
-  $('#clinicMeta').innerHTML = [clinic.address && '📍 ' + clinic.address, clinic.phone && '📞 ' + clinic.phone].filter(Boolean).join('<br>');
-  $('#footerInfo').innerHTML = `${clinic.name} — ${clinic.address || ''} ${clinic.phone ? '— ' + clinic.phone : ''}<br>اتعمل بـ CliniCare، نظام حجز مواعيد للعيادات`;
+  $('#clinicMeta').innerHTML = [clinic.address && '📍 ' + esc(clinic.address), clinic.phone && '📞 ' + esc(clinic.phone)].filter(Boolean).join('<br>');
+  $('#footerInfo').innerHTML = `${esc(clinic.name)} — ${esc(clinic.address || '')} ${clinic.phone ? '— ' + esc(clinic.phone) : ''}<br>اتعمل بـ CliniCare، نظام حجز مواعيد للعيادات`;
 
   state.doctors = docs.doctors;
   const grid = $('#doctorsGrid');
@@ -44,10 +50,10 @@ async function init() {
   for (const d of state.doctors) {
     const card = document.createElement('div');
     card.className = 'doctor-card';
-    card.innerHTML = `<span class="doctor-spec">${d.specialty}</span>
-      <div class="doctor-name">${d.name}</div>
-      <div class="doctor-bio">${d.bio || ''}</div>
-      <div class="doctor-fee">الكشف: ${d.fee} جنيه</div>
+    card.innerHTML = `<span class="doctor-spec">${esc(d.specialty)}</span>
+      <div class="doctor-name">${esc(d.name)}</div>
+      <div class="doctor-bio">${esc(d.bio || '')}</div>
+      <div class="doctor-fee">الكشف: ${esc(d.fee)} جنيه</div>
       <button class="btn btn-primary btn-small">احجز معاه</button>`;
     card.querySelector('button').onclick = () => { selectDoctor(d); document.querySelector('#book').scrollIntoView({ behavior: 'smooth' }); };
     grid.appendChild(card);
@@ -58,7 +64,7 @@ async function init() {
   for (const d of state.doctors) {
     const el = document.createElement('div');
     el.className = 'doctor-option';
-    el.innerHTML = `<div class="dn">${d.name}</div><div class="ds">${d.specialty} — الكشف ${d.fee} جنيه</div>`;
+    el.innerHTML = `<div class="dn">${esc(d.name)}</div><div class="ds">${esc(d.specialty)} — الكشف ${esc(d.fee)} جنيه</div>`;
     el.onclick = () => selectDoctor(d);
     el.dataset.id = d.id;
     sel.appendChild(el);
@@ -128,8 +134,8 @@ $('#confirmBtn').onclick = async () => {
     const r = await api('/api/bookings', { body });
     $('#successBox').innerHTML = `<div class="check">✅</div>
       <h3>حجزك اتأكد</h3>
-      <p>مع ${r.doctor} يوم ${r.day} الساعة ${r.time} — الكشف ${r.fee} جنيه</p>
-      <div class="ref">${r.ref}</div>
+      <p>مع ${esc(r.doctor)} يوم ${esc(r.day)} الساعة ${esc(r.time)} — الكشف ${esc(r.fee)} جنيه</p>
+      <div class="ref">${esc(r.ref)}</div>
       <p>خد سكرينشوت أو سجّل رقم الحجز — هتحتاجه لو حبيت تتابع أو تلغي الحجز.<br>ولو كتبت إيميلك هيوصلك تذكير قبل المعاد.</p>`;
     gotoStep(4);
   } catch (e) { showError(e.message); }
@@ -145,9 +151,9 @@ $('#trackBtn').onclick = async () => {
     const b = r.booking;
     const div = document.createElement('div');
     div.className = 'track-result';
-    div.innerHTML = `<strong>${b.patient_name}</strong> — ${b.doctor} (${b.specialty})<br>
-      يوم ${b.day} الساعة ${b.time}<br>
-      الحالة: <span class="status-pill status-${b.status}">${STATUS_AR[b.status] || b.status}</span>
+    div.innerHTML = `<strong>${esc(b.patient_name)}</strong> — ${esc(b.doctor)} (${esc(b.specialty)})<br>
+      يوم ${esc(b.day)} الساعة ${esc(b.time)}<br>
+      الحالة: <span class="status-pill status-${esc(b.status)}">${esc(STATUS_AR[b.status] || b.status)}</span>
       <div style="margin-top:12px"></div>`;
     if (b.status === 'confirmed') {
       const btn = document.createElement('button');
@@ -165,7 +171,7 @@ $('#trackBtn').onclick = async () => {
       div.appendChild(btn);
     }
     out.appendChild(div);
-  } catch (e) { out.innerHTML = `<div class="form-error">${e.message}</div>`; }
+  } catch (e) { out.innerHTML = `<div class="form-error">${esc(e.message)}</div>`; }
 };
 
 init().catch(e => showError(e.message));

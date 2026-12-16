@@ -15,7 +15,13 @@ function toast(msg) {
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2500);
 }
-function esc(s) { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s == null ? '' : String(s);
+  // textContent covers & < >; the quotes matter because the same helper fills
+  // data- attributes, where an unescaped quote would end the attribute early.
+  return d.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 function minsToTime(v) { return `${String(Math.floor(v / 60)).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; }
 function timeToMins(v) { const [h, m] = v.split(':').map(Number); return h * 60 + m; }
 
