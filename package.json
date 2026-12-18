@@ -8,12 +8,14 @@
     "seed": "node src/seed.js",
     "test": "node --test test/app.test.js"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "license": "MIT",
   "dependencies": {
     "better-sqlite3": "^11.10.0",
     "compression": "^1.7.5",
     "express": "^4.21.2",
-    "nodemailer": "^6.9.16"
+    "nodemailer": "^10.6.7"
   }
 }
