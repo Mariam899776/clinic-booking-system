@@ -7,6 +7,8 @@ A patient picks a doctor, sees only the slots that are actually free, books, and
 reference number. The clinic manages everything from an admin dashboard: bookings and their
 statuses, doctors, working hours, days off, and clinic info.
 
+**Live:** https://clinic-booking-system-ruddy.vercel.app
+
 ## Features
 
 **Patient side**
@@ -43,14 +45,14 @@ statuses, doctors, working hours, days off, and clinic info.
 - Reminder worker: every 5 minutes finds confirmed bookings in the next 24 hours and emails
   a reminder (Gmail SMTP via env vars; without them it runs in log-only mode, so the demo
   costs nothing)
-- gzip compression, long-lived caching for static assets, WAL-mode SQLite
+- gzip compression, long-lived caching for static assets, sessions stored in the database
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
 | Backend | Node.js 20+, Express 4 |
-| Database | SQLite (better-sqlite3), WAL mode |
+| Database | Postgres (Neon, free tier), with a unique index that makes double booking impossible |
 | Frontend | Vanilla HTML/CSS/JS, Cairo font, no framework |
 | Email | Nodemailer (optional, env-configured) |
 | Tests | node:test + fetch against a live server, 12 tests |
@@ -93,17 +95,21 @@ Admin (cookie session):
 ```bash
 npm install
 npm start          # http://localhost:3000 — admin at /admin.html
-npm test           # 12 tests: slots, booking race, auth, admin CRUD, rate limit
+npm test           # slots, booking race, auth, admin CRUD, rate limit (needs TEST_DATABASE_URL)
 ```
 
-Environment variables (all optional):
-- `PORT` (default 3000), `DB_PATH` (default `./data/clinicare.db`)
+Environment variables:
+- `DATABASE_URL` — Postgres connection string (required)
+- `PORT` (default 3000)
+- `ADMIN_SETUP_TOKEN` — needed once on a deployment, to create the first admin password
 - `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `NOTIFY_FROM` — enable real email reminders
 
 ## Deployment
 
-Deployed on Railway: `npm start` runs the server; a persistent volume holds the SQLite
-database at `DB_PATH=/data/clinicare.db`.
+Deployed on Vercel against a free Neon Postgres database. `npm start` runs the server locally
+with `DATABASE_URL` set, and the deployment runs the same Express app as a function. The
+schema and the demo clinic are created on the first request, so a fresh database needs no
+manual setup.
 
 ## Design decisions worth talking about
 
