@@ -1,4 +1,6 @@
 node_modules
 data
-.git
+test
 screenshots
+.git
+*.db
