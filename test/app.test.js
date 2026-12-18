@@ -1,7 +1,7 @@
 'use strict';
 const { test, before, after } = require('node:test');
 const assert = require('node:assert');
-const { openDb } = require('../src/db');
+const { openDb, ready } = require('../src/db');
 const { createApp } = require('../src/app');
 const { seedIfEmpty } = require('../src/seed');
 const { cairoParts, addDays } = require('../src/slots');
@@ -10,14 +10,22 @@ let server, base, db, cookie;
 
 process.env.ADMIN_SETUP_TOKEN = 'test-setup-token';
 
+if (!process.env.TEST_DATABASE_URL) {
+  console.log('Skipping: set TEST_DATABASE_URL to a throwaway Postgres database to run these tests.');
+  process.exit(0);
+}
+process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+
 before(async () => {
-  db = openDb(':memory:');
-  seedIfEmpty(db);
+  db = openDb();
+  await db.exec('DROP TABLE IF EXISTS admin_sessions, settings, bookings, time_off, schedules, doctors CASCADE');
+  await ready();
+  await seedIfEmpty(db);
   const app = createApp(db);
   await new Promise(resolve => { server = app.listen(0, resolve); });
   base = `http://127.0.0.1:${server.address().port}`;
 });
-after(() => { server.close(); db.close(); });
+after(async () => { server.close(); await db.pool.end(); });
 
 async function api(path, opts) {
   const headers = { 'Content-Type': 'application/json' };

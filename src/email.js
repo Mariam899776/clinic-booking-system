@@ -37,38 +37,52 @@ function sendReminder(booking, doctorName, clinicName) {
   }).then(() => ({ sent: true }));
 }
 
-// Every few minutes: find confirmed bookings happening in the next 24 hours
-// that have not been reminded yet, and send/mark them.
-function startReminderWorker(db) {
-  const { fmtTime } = require('./slots');
-  const tick = () => {
-    try {
-      const now = new Date();
-      const horizon = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-      const rows = db.prepare(`
-        SELECT b.*, d.name AS doctor_name FROM bookings b
-        JOIN doctors d ON d.id = b.doctor_id
-        WHERE b.status = 'confirmed' AND b.reminded_at IS NULL
-          AND (b.day || 'T' || printf('%02d:%02d', b.start_min/60, b.start_min%60))
-              BETWEEN ? AND ?`).all(
-        toLocal(now), toLocal(horizon));
-      const clinic = require('./db').getSetting(db, 'clinic_name') || 'العيادة';
-      for (const b of rows) {
-        b.time_label = fmtTime(b.start_min);
-        Promise.resolve(sendReminder(b, b.doctor_name, clinic))
-          .then(() => db.prepare('UPDATE bookings SET reminded_at = ? WHERE id = ?')
-            .run(new Date().toISOString(), b.id))
-          .catch(e => console.error('[reminder] failed', e.message));
-      }
-    } catch (e) { console.error('[reminder] tick error', e.message); }
-  };
-  function toLocal(d) {
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
-    const g = k => p.find(x => x.type === k).value;
-    return `${g('year')}-${g('month')}-${g('day')}T${g('hour') === '24' ? '00' : g('hour')}:${g('minute')}`;
-  }
-  tick();
-  return setInterval(tick, 5 * 60 * 1000);
+function toLocal(d) {
+  const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(d);
+  const g = k => p.find(x => x.type === k).value;
+  return `${g('year')}-${g('month')}-${g('day')}T${g('hour') === '24' ? '00' : g('hour')}:${g('minute')}`;
 }
 
-module.exports = { sendReminder, startReminderWorker };
+// Every few minutes: find confirmed bookings happening in the next 24 hours
+// that have not been reminded yet, and send/mark them.
+async function tick(db) {
+  try {
+    const { fmtTime } = require('./slots');
+    const now = new Date();
+    const horizon = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    const rows = await db.prepare(`
+      SELECT b.*, d.name AS doctor_name FROM bookings b
+      JOIN doctors d ON d.id = b.doctor_id
+      WHERE b.status = 'confirmed' AND b.reminded_at IS NULL
+        AND (b.day || 'T' || lpad((b.start_min / 60)::int::text, 2, '0') || ':' || lpad((b.start_min % 60)::text, 2, '0'))
+            BETWEEN ? AND ?`).all(toLocal(now), toLocal(horizon));
+    const clinic = (await require('./db').getSetting(db, 'clinic_name')) || 'العيادة';
+    for (const b of rows) {
+      b.time_label = fmtTime(b.start_min);
+      try {
+        await sendReminder(b, b.doctor_name, clinic);
+        await db.prepare('UPDATE bookings SET reminded_at = ? WHERE id = ?').run(new Date().toISOString(), b.id);
+      } catch (e) {
+        console.error('[reminder] failed', e.message);
+      }
+    }
+  } catch (e) { console.error('[reminder] tick error', e.message); }
+}
+
+// On a laptop this runs on a timer. On a host that only runs the app when a request comes
+// in, there is no timer to keep, so the same work is done at most once every ten minutes by
+// whichever request happens to arrive first.
+let lastRun = 0;
+function reminderSweep(db, minGapMs = 10 * 60 * 1000) {
+  const now = Date.now();
+  if (now - lastRun < minGapMs) return;
+  lastRun = now;
+  tick(db).catch(() => {});
+}
+
+function startReminderWorker(db) {
+  tick(db);
+  return setInterval(() => tick(db), 5 * 60 * 1000);
+}
+
+module.exports = { sendReminder, startReminderWorker, reminderSweep, tick };
