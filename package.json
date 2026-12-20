@@ -1,7 +1,7 @@
 {
   "name": "clinicare",
   "version": "1.0.0",
-  "description": "CliniCare - appointment booking system for small clinics (Arabic RTL, Node.js + Express + SQLite)",
+  "description": "CliniCare - appointment booking system for small clinics (Node.js + Express + PostgreSQL)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

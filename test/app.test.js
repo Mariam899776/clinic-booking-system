@@ -69,7 +69,7 @@ test('booking succeeds and returns a ref', async () => {
   const { doc, day, slot } = await firstFreeSlot();
   const r = await api('/api/bookings', { body: {
     doctor_id: doc.id, day, start_min: slot.start_min,
-    patient_name: 'مريم اختبار', patient_phone: '01012345678' } });
+    patient_name: 'Mariam Test', patient_phone: '01012345678' } });
   assert.equal(r.status, 201);
   assert.match(r.data.ref, /^CLN-[0-9]{6}$/);
 });
@@ -77,31 +77,31 @@ test('booking succeeds and returns a ref', async () => {
 test('double booking the same slot is rejected with 409', async () => {
   const { doc, day, slot } = await firstFreeSlot();
   const body = { doctor_id: doc.id, day, start_min: slot.start_min,
-    patient_name: 'المريض الأول', patient_phone: '01011111111' };
+    patient_name: 'First Patient', patient_phone: '01011111111' };
   const r1 = await api('/api/bookings', { body });
   assert.equal(r1.status, 201);
-  const r2 = await api('/api/bookings', { body: { ...body, patient_name: 'المريض الثاني', patient_phone: '01022222222' } });
+  const r2 = await api('/api/bookings', { body: { ...body, patient_name: 'Second Patient', patient_phone: '01022222222' } });
   assert.equal(r2.status, 409);
 });
 
 test('validation: bad phone and short name rejected', async () => {
   const { doc, day, slot } = await firstFreeSlot();
-  let r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'مريم اختبار', patient_phone: '123' } });
+  let r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'Mariam Test', patient_phone: '123' } });
   assert.equal(r.status, 400);
-  r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'م', patient_phone: '01012345678' } });
+  r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'M', patient_phone: '01012345678' } });
   assert.equal(r.status, 400);
 });
 
 test('booking outside the two-week window is rejected', async () => {
   const docs = (await api('/api/doctors')).data.doctors;
   const far = addDays(cairoParts().day, 30);
-  const r = await api('/api/bookings', { body: { doctor_id: docs[0].id, day: far, start_min: 720, patient_name: 'مريم اختبار', patient_phone: '01012345678' } });
+  const r = await api('/api/bookings', { body: { doctor_id: docs[0].id, day: far, start_min: 720, patient_name: 'Mariam Test', patient_phone: '01012345678' } });
   assert.equal(r.status, 400);
 });
 
 test('lookup needs matching ref and phone, cancel frees the slot', async () => {
   const { doc, day, slot } = await firstFreeSlot();
-  const r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'هيتحجز ويلغي', patient_phone: '01033333333' } });
+  const r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'Book Then Cancel', patient_phone: '01033333333' } });
   assert.equal(r.status, 201);
   const ref = r.data.ref;
 
@@ -115,7 +115,7 @@ test('lookup needs matching ref and phone, cancel frees the slot', async () => {
   assert.equal(cancel.status, 200);
 
   // Slot is free again for someone else.
-  const again = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'حجز تاني بعد الإلغاء', patient_phone: '01044444444' } });
+  const again = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'Second Booking After Cancel', patient_phone: '01044444444' } });
   assert.equal(again.status, 201);
 });
 
@@ -143,7 +143,7 @@ test('admin: first login sets password, wrong password rejected, session works',
 
 test('admin: change booking status through the lifecycle', async () => {
   const { doc, day, slot } = await firstFreeSlot();
-  const r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'اختبار الحالات', patient_phone: '01055555555' } });
+  const r = await api('/api/bookings', { body: { doctor_id: doc.id, day, start_min: slot.start_min, patient_name: 'Status Test', patient_phone: '01055555555' } });
   assert.equal(r.status, 201);
   const list = await api('/api/admin/bookings?day=' + day);
   const b = list.data.bookings.find(x => x.ref === r.data.ref);
@@ -158,7 +158,7 @@ test('admin: change booking status through the lifecycle', async () => {
 });
 
 test('admin: add doctor, schedule, time off, and settings', async () => {
-  let r = await api('/api/admin/doctors', { body: { name: 'د. اختبار جديد', specialty: 'عظام', bio: 'بيو', fee: 350 } });
+  let r = await api('/api/admin/doctors', { body: { name: 'Dr. New Test', specialty: 'Orthopedics', bio: 'bio', fee: 350 } });
   assert.equal(r.status, 201);
   const docId = r.data.id;
 

@@ -23,7 +23,7 @@ function addDays(dayStr, n) {
 
 function fmtTime(min) {
   const h24 = Math.floor(min / 60), m = min % 60;
-  const suffix = h24 < 12 ? 'ص' : 'م';
+  const suffix = h24 < 12 ? 'AM' : 'PM';
   let h = h24 % 12; if (h === 0) h = 12;
   return `${h}:${String(m).padStart(2, '0')} ${suffix}`;
 }

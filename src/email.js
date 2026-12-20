@@ -18,14 +18,14 @@ function getTransporter() {
 
 function sendReminder(booking, doctorName, clinicName) {
   const t = getTransporter();
-  const subject = `تذكير بموعدك في ${clinicName}`;
+  const subject = `Reminder: your appointment at ${clinicName}`;
   const text = [
-    `أهلًا ${booking.patient_name},`,
+    `Hello ${booking.patient_name},`,
     ``,
-    `ده تذكير بموعدك النهارده الساعة ${booking.time_label} مع ${doctorName} في ${clinicName}.`,
-    `رقم الحجز: ${booking.ref}`,
+    `This is a reminder of your appointment today at ${booking.time_label} with ${doctorName} at ${clinicName}.`,
+    `Booking number: ${booking.ref}`,
     ``,
-    `لو محتاج تلغي أو تغيّر الميعاد، اتصل بالعيادة أو استخدم رقم الحجز في صفحة "تابع حجزك".`
+    `If you need to cancel or change the time, call the clinic or use the booking number on the "Track your booking" page.`
   ].join('\n');
   if (!t || !booking.patient_email) {
     console.log(`[reminder] (log only) to=${booking.patient_email || 'no-email'} ref=${booking.ref}`);
@@ -56,7 +56,7 @@ async function tick(db) {
       WHERE b.status = 'confirmed' AND b.reminded_at IS NULL
         AND (b.day || 'T' || lpad((b.start_min / 60)::int::text, 2, '0') || ':' || lpad((b.start_min % 60)::text, 2, '0'))
             BETWEEN ? AND ?`).all(toLocal(now), toLocal(horizon));
-    const clinic = (await require('./db').getSetting(db, 'clinic_name')) || 'العيادة';
+    const clinic = (await require('./db').getSetting(db, 'clinic_name')) || 'the clinic';
     for (const b of rows) {
       b.time_label = fmtTime(b.start_min);
       try {

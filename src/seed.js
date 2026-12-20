@@ -6,18 +6,18 @@ async function seedIfEmpty(db) {
 
   const { setSetting } = require('./db');
 
-  await setSetting(db, 'clinic_name', 'عيادة النور');
+  await setSetting(db, 'clinic_name', 'Nour Clinic');
   await setSetting(db, 'clinic_phone', '0100 123 4567');
-  await setSetting(db, 'clinic_address', '١٥ شارع الجمهورية، الزقازيق، الشرقية');
-  await setSetting(db, 'clinic_about', 'عيادة متخصصة بتقدم كشف في الباطنة والأطفال والأسنان والجلدية. احجز ميعادك أونلاين في أقل من دقيقة من غير ما تحتاج تتصل.');
+  await setSetting(db, 'clinic_address', '15 El Gomhoria St, Zagazig, Sharqia');
+  await setSetting(db, 'clinic_about', 'A clinic offering internal medicine, pediatrics, dentistry and dermatology consultations. Book online in under a minute, with no phone call.');
 
   const insertDoctor = db.prepare('INSERT INTO doctors (name, specialty, bio, fee) VALUES (?, ?, ?, ?) RETURNING id');
   const insertSched = db.prepare('INSERT INTO schedules (doctor_id, weekday, start_min, end_min, slot_minutes) VALUES (?, ?, ?, ?, ?)');
 
-  const d1 = (await insertDoctor.run('د. أحمد سامي', 'باطنة', 'استشاري باطنة، خبرة ١٥ سنة في أمراض الجهاز الهضمي والسكر والضغط.', 250)).lastInsertRowid;
-  const d2 = (await insertDoctor.run('د. منى الخولي', 'أطفال', 'أخصائية طب الأطفال وحديثي الولادة، متابعة النمو والتطعيمات.', 200)).lastInsertRowid;
-  const d3 = (await insertDoctor.run('د. كريم فؤاد', 'أسنان', 'طبيب أسنان، حشو عصب وتقويم وتنظيف وتبييض.', 300)).lastInsertRowid;
-  const d4 = (await insertDoctor.run('د. هبة رضوان', 'جلدية', 'أخصائية الأمراض الجلدية والتجميل والليزر.', 280)).lastInsertRowid;
+  const d1 = (await insertDoctor.run('Dr. Ahmed Sami', 'Internal medicine', 'Consultant in internal medicine, 15 years of experience in digestive, diabetes and blood pressure care.', 250)).lastInsertRowid;
+  const d2 = (await insertDoctor.run('Dr. Mona El Kholy', 'Pediatrics', 'Pediatrician and neonatologist, growth follow-up and vaccinations.', 200)).lastInsertRowid;
+  const d3 = (await insertDoctor.run('Dr. Karim Fouad', 'Dentistry', 'Dentist: root canal treatment, orthodontics, cleaning and whitening.', 300)).lastInsertRowid;
+  const d4 = (await insertDoctor.run('Dr. Heba Radwan', 'Dermatology', 'Dermatology, cosmetic care and laser treatment.', 280)).lastInsertRowid;
 
   // Sat(6)..Thu(4) evening shifts, Friday off — typical Egyptian clinic week.
   for (const wd of [6, 0, 1, 2, 3, 4]) {

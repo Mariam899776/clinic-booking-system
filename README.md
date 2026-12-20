@@ -1,7 +1,8 @@
-# CliniCare — نظام حجز مواعيد للعيادات
+# CliniCare — appointment booking system for clinics
 
 Full-stack appointment booking system for small clinics, built for the Egyptian market:
-Arabic RTL interface, Egyptian phone validation, and a booking flow that takes under a minute.
+English interface, Egyptian phone validation, and a booking flow that takes under a minute.
+Patients can still type their name and notes in Arabic, and the clinic's own records keep them as typed.
 
 A patient picks a doctor, sees only the slots that are actually free, books, and gets a
 reference number. The clinic manages everything from an admin dashboard: bookings and their
@@ -18,7 +19,7 @@ statuses, doctors, working hours, days off, and clinic info.
 - Book in 4 steps, instant confirmation with a `CLN-XXXXXX` reference
 - Look up a booking with ref + phone, and cancel it — the slot frees up immediately
 - Optional email field: the patient gets an automatic reminder before the appointment
-- Fully responsive, Arabic RTL, works on any phone
+- Fully responsive, works on any phone
 
 **Admin side** (`/admin.html`)
 - The first visit sets the admin password, and on a fresh deployment that first password is
@@ -41,7 +42,7 @@ statuses, doctors, working hours, days off, and clinic info.
 - Per-IP rate limiting on booking and login endpoints
 - Security headers: CSP (no inline scripts/styles), X-Frame-Options, nosniff
 - httpOnly, SameSite=Strict admin session cookies
-- Input validation on every endpoint; Arabic error messages
+- Input validation on every endpoint; clear English error messages
 - Reminder worker: every 5 minutes finds confirmed bookings in the next 24 hours and emails
   a reminder (Gmail SMTP via env vars; without them it runs in log-only mode, so the demo
   costs nothing)
@@ -53,7 +54,7 @@ statuses, doctors, working hours, days off, and clinic info.
 |---|---|
 | Backend | Node.js 20+, Express 4 |
 | Database | Postgres (Neon, free tier), with a unique index that makes double booking impossible |
-| Frontend | Vanilla HTML/CSS/JS, Cairo font, no framework |
+| Frontend | Vanilla HTML/CSS/JS, left-to-right, no framework |
 | Email | Nodemailer (optional, env-configured) |
 | Tests | node:test + fetch against a live server, 12 tests |
 

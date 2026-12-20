@@ -117,7 +117,7 @@ body { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; background: var(--b
 /* admin */
 .admin-layout { display: grid; grid-template-columns: 210px 1fr; gap: 24px; padding: 32px 0; align-items: start; }
 .admin-side { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); position: sticky; top: 80px; }
-.admin-side button { display: block; width: 100%; text-align: right; background: none; border: none; font-family: inherit; font-size: 15px; font-weight: 700; color: var(--body); padding: 10px 12px; border-radius: 8px; cursor: pointer; }
+.admin-side button { display: block; width: 100%; text-align: left; background: none; border: none; font-family: inherit; font-size: 15px; font-weight: 700; color: var(--body); padding: 10px 12px; border-radius: 8px; cursor: pointer; }
 .admin-side button:hover { background: #f1f5f9; }
 .admin-side button.active { background: var(--teal-light); color: var(--teal-dark); }
 .admin-main { min-width: 0; }
@@ -127,7 +127,7 @@ body { font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif; background: var(--b
 .stat-num { font-size: 30px; font-weight: 800; color: var(--teal-dark); }
 .stat-label { font-size: 13px; color: var(--muted); font-weight: 700; }
 table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
-table.data th { text-align: right; color: var(--ink); font-weight: 800; padding: 10px 8px; border-bottom: 2px solid var(--line); }
+table.data th { text-align: left; color: var(--ink); font-weight: 800; padding: 10px 8px; border-bottom: 2px solid var(--line); }
 table.data td { padding: 9px 8px; border-bottom: 1px solid #eef5f4; vertical-align: middle; }
 table.data tr:hover td { background: #fbfefe; }
 .filters { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }

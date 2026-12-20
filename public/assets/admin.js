@@ -1,12 +1,12 @@
 'use strict';
 const $ = s => document.querySelector(s);
-const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const STATUS_AR = { confirmed: 'مؤكد', arrived: 'وصل', cancelled: 'ملغي', no_show: 'محضرش' };
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const STATUS_EN = { confirmed: 'Confirmed', arrived: 'Arrived', cancelled: 'Cancelled', no_show: 'No-show' };
 
 async function api(url, opts) {
   const r = await fetch(url, opts ? { method: opts.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.body || {}) } : undefined);
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || 'حصل خطأ');
+  if (!r.ok) throw new Error(data.error || 'Something went wrong');
   return data;
 }
 function toast(msg) {
@@ -30,7 +30,7 @@ $('#loginBtn').onclick = async () => {
     const r = await api('/api/admin/login', { body: { password: $('#adminPass').value, setup_token: ($('#setupToken') || {}).value || '' } });
     $('#loginCard').classList.add('hidden');
     $('#adminLayout').classList.remove('hidden');
-    if (r.firstRun) toast('اتعمل باسورد الإدارة — احفظه كويس');
+    if (r.firstRun) toast('Admin password set — keep it safe');
     loadAll();
   } catch (e) {
     const el = $('#loginError'); el.textContent = e.message; el.classList.remove('hidden');
@@ -56,20 +56,20 @@ document.querySelectorAll('.admin-side button').forEach(btn => {
 });
 
 function bookingsTable(rows, withActions) {
-  if (!rows.length) return '<p class="muted">مفيش حجوزات</p>';
+  if (!rows.length) return '<p class="muted">No bookings</p>';
   let html = `<table class="data"><thead><tr>
-    <th>الرقم</th><th>المريض</th><th>الموبايل</th><th>الدكتور</th><th>اليوم</th><th>الساعة</th><th>الحالة</th><th>وقت الحجز</th>${withActions ? '<th>تغيير الحالة</th>' : ''}
+    <th>Ref</th><th>Patient</th><th>Mobile</th><th>Doctor</th><th>Day</th><th>Time</th><th>Status</th><th>Booked at</th>${withActions ? '<th>Change status</th>' : ''}
   </tr></thead><tbody>`;
   for (const b of rows) {
     html += `<tr>
       <td dir="ltr">${esc(b.ref)}</td><td>${esc(b.patient_name)}</td><td dir="ltr">${esc(b.patient_phone)}</td>
       <td>${esc(b.doctor_name)}</td><td>${esc(b.day)}</td><td>${esc(b.time)}</td>
-      <td><span class="status-pill status-${b.status}">${STATUS_AR[b.status] || b.status}</span></td>
+      <td><span class="status-pill status-${b.status}">${STATUS_EN[b.status] || b.status}</span></td>
       <td>${(b.created_at || '').slice(0, 16).replace('T', ' ')}</td>`;
     if (withActions) {
       html += '<td>';
       for (const s of ['confirmed', 'arrived', 'cancelled', 'no_show']) {
-        if (s !== b.status) html += `<button class="btn btn-ghost btn-small" data-id="${b.id}" data-status="${s}">${STATUS_AR[s]}</button> `;
+        if (s !== b.status) html += `<button class="btn btn-ghost btn-small" data-id="${b.id}" data-status="${s}">${STATUS_EN[s]}</button> `;
       }
       html += '</td>';
     }
@@ -103,7 +103,7 @@ function bindStatusButtons(root) {
     btn.onclick = async () => {
       try {
         await api(`/api/admin/bookings/${btn.dataset.id}/status`, { body: { status: btn.dataset.status } });
-        toast('اتحفظت');
+        toast('Saved');
         loadBookings(); loadDashboard();
       } catch (e) { toast(e.message); }
     };
@@ -117,58 +117,58 @@ async function loadDoctorsAdmin() {
   let html = '';
   for (const d of r.doctors) {
     const scheds = r.schedules.filter(s => s.doctor_id === d.id)
-      .map(s => `<span class="tag">${WD[s.weekday]} ${minsToTime(s.start_min)}–${minsToTime(s.end_min)} (${s.slot_minutes}د) <a href="#" data-sched-del="${s.id}">✕</a></span>`).join(' ');
+      .map(s => `<span class="tag">${WD[s.weekday]} ${minsToTime(s.start_min)}–${minsToTime(s.end_min)} (${s.slot_minutes} min) <a href="#" data-sched-del="${s.id}">✕</a></span>`).join(' ');
     const offs = r.time_off.filter(o => o.doctor_id === d.id)
-      .map(o => `<span class="tag">أجازة ${o.day} <a href="#" data-off-del="${o.id}">✕</a></span>`).join(' ');
+      .map(o => `<span class="tag">Day off ${o.day} <a href="#" data-off-del="${o.id}">✕</a></span>`).join(' ');
     html += `<div style="border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px">
-      <strong>${esc(d.name)}</strong> — ${esc(d.specialty)} — الكشف ${d.fee} جنيه
-      ${d.active ? '' : '<span class="tag">موقوف</span>'}
-      <button class="btn btn-ghost btn-small" data-toggle-doc="${d.id}" data-active="${d.active}" data-name="${esc(d.name)}" data-spec="${esc(d.specialty)}" data-bio="${esc(d.bio)}" data-fee="${d.fee}">${d.active ? 'إيقاف مؤقت' : 'تشغيل'}</button>
-      <div style="margin-top:8px">${scheds || '<span class="muted">مفيش مواعيد</span>'}</div>
+      <strong>${esc(d.name)}</strong> — ${esc(d.specialty)} — fee ${d.fee} EGP
+      ${d.active ? '' : '<span class="tag">Paused</span>'}
+      <button class="btn btn-ghost btn-small" data-toggle-doc="${d.id}" data-active="${d.active}" data-name="${esc(d.name)}" data-spec="${esc(d.specialty)}" data-bio="${esc(d.bio)}" data-fee="${d.fee}">${d.active ? 'Pause' : 'Activate'}</button>
+      <div style="margin-top:8px">${scheds || '<span class="muted">No hours set</span>'}</div>
       ${offs ? `<div style="margin-top:6px">${offs}</div>` : ''}
     </div>`;
   }
-  $('#doctorsAdmin').innerHTML = html || '<p class="muted">مفيش دكاترة</p>';
+  $('#doctorsAdmin').innerHTML = html || '<p class="muted">No doctors</p>';
   for (const sel of ['#sDoctor', '#oDoctor']) {
     $(sel).innerHTML = r.doctors.map(d => `<option value="${d.id}">${esc(d.name)}</option>`).join('');
   }
   document.querySelectorAll('[data-sched-del]').forEach(a => a.onclick = async e => {
     e.preventDefault();
     await api(`/api/admin/schedules/${a.dataset.schedDel}/delete`, { body: {} });
-    toast('اتمسح'); loadDoctorsAdmin();
+    toast('Deleted'); loadDoctorsAdmin();
   });
   document.querySelectorAll('[data-off-del]').forEach(a => a.onclick = async e => {
     e.preventDefault();
     await api(`/api/admin/timeoff/${a.dataset.offDel}/delete`, { body: {} });
-    toast('اتمسح'); loadDoctorsAdmin();
+    toast('Deleted'); loadDoctorsAdmin();
   });
   document.querySelectorAll('[data-toggle-doc]').forEach(btn => btn.onclick = async () => {
     await api(`/api/admin/doctors/${btn.dataset.toggleDoc}`, { body: {
       name: btn.dataset.name, specialty: btn.dataset.spec, bio: btn.dataset.bio,
       fee: +btn.dataset.fee, active: btn.dataset.active === '1' ? 0 : 1 } });
-    toast('اتحفظ'); loadDoctorsAdmin();
+    toast('Saved'); loadDoctorsAdmin();
   });
 }
 
 $('#addDoctor').onclick = async () => {
   try {
     await api('/api/admin/doctors', { body: { name: $('#dName').value, specialty: $('#dSpec').value, bio: $('#dBio').value, fee: +$('#dFee').value || 0 } });
-    toast('اتضاف'); $('#dName').value = $('#dSpec').value = $('#dBio').value = $('#dFee').value = '';
+    toast('Added'); $('#dName').value = $('#dSpec').value = $('#dBio').value = $('#dFee').value = '';
     loadDoctorsAdmin(); loadDashboard();
   } catch (e) { toast(e.message); }
 };
 $('#addSched').onclick = async () => {
   try {
-    if (!$('#sStart').value || !$('#sEnd').value) throw new Error('حدد الوقت');
+    if (!$('#sStart').value || !$('#sEnd').value) throw new Error('Pick a time');
     await api('/api/admin/schedules', { body: { doctor_id: +$('#sDoctor').value, weekday: +$('#sWeekday').value, start_min: timeToMins($('#sStart').value), end_min: timeToMins($('#sEnd').value), slot_minutes: +$('#sSlot').value || 30 } });
-    toast('اتضاف'); loadDoctorsAdmin();
+    toast('Added'); loadDoctorsAdmin();
   } catch (e) { toast(e.message); }
 };
 $('#addOff').onclick = async () => {
   try {
-    if (!$('#oDay').value) throw new Error('حدد اليوم');
+    if (!$('#oDay').value) throw new Error('Pick a day');
     await api('/api/admin/timeoff', { body: { doctor_id: +$('#oDoctor').value, day: $('#oDay').value } });
-    toast('اتضافت'); loadDoctorsAdmin();
+    toast('Added'); loadDoctorsAdmin();
   } catch (e) { toast(e.message); }
 };
 
@@ -180,14 +180,14 @@ async function loadSettings() {
 $('#saveSettings').onclick = async () => {
   try {
     await api('/api/admin/settings', { body: { clinic_name: $('#cName').value, clinic_phone: $('#cPhone').value, clinic_address: $('#cAddress').value, clinic_about: $('#cAbout').value } });
-    toast('اتحفظ');
+    toast('Saved');
   } catch (e) { toast(e.message); }
 };
 $('#changePass').onclick = async () => {
   try {
     await api('/api/admin/password', { body: { password: $('#newPass').value } });
     $('#newPass').value = '';
-    toast('الباسورد اتغيّر');
+    toast('Password changed');
   } catch (e) { toast(e.message); }
 };
 

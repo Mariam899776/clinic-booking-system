@@ -8,13 +8,13 @@ const state = { doctors: [], doctor: null, availability: null, day: null, slot: 
 const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g,
   (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-const STATUS_AR = { confirmed: 'مؤكد', arrived: 'وصل', cancelled: 'ملغي', no_show: 'محضرش' };
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const STATUS_EN = { confirmed: 'Confirmed', arrived: 'Arrived', cancelled: 'Cancelled', no_show: 'No-show' };
 
 async function api(url, opts) {
   const r = await fetch(url, opts ? { method: opts.method || 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(opts.body || {}) } : undefined);
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(data.error || 'حصل خطأ، جرّب تاني');
+  if (!r.ok) throw new Error(data.error || 'Something went wrong, please try again');
   return data;
 }
 
@@ -39,10 +39,10 @@ function gotoStep(n) {
 async function init() {
   const [clinic, docs] = await Promise.all([api('/api/clinic'), api('/api/doctors')]);
   $('#clinicName').textContent = clinic.name;
-  document.title = `${clinic.name} — احجز ميعادك أونلاين`;
+  document.title = `${clinic.name} — book your appointment online`;
   if (clinic.about) $('#clinicAbout').textContent = clinic.about;
   $('#clinicMeta').innerHTML = [clinic.address && '📍 ' + esc(clinic.address), clinic.phone && '📞 ' + esc(clinic.phone)].filter(Boolean).join('<br>');
-  $('#footerInfo').innerHTML = `${esc(clinic.name)} — ${esc(clinic.address || '')} ${clinic.phone ? '— ' + esc(clinic.phone) : ''}<br>اتعمل بـ CliniCare، نظام حجز مواعيد للعيادات`;
+  $('#footerInfo').innerHTML = `${esc(clinic.name)} — ${esc(clinic.address || '')} ${clinic.phone ? '— ' + esc(clinic.phone) : ''}<br>Built with CliniCare, an appointment booking system for clinics`;
 
   state.doctors = docs.doctors;
   const grid = $('#doctorsGrid');
@@ -53,8 +53,8 @@ async function init() {
     card.innerHTML = `<span class="doctor-spec">${esc(d.specialty)}</span>
       <div class="doctor-name">${esc(d.name)}</div>
       <div class="doctor-bio">${esc(d.bio || '')}</div>
-      <div class="doctor-fee">الكشف: ${esc(d.fee)} جنيه</div>
-      <button class="btn btn-primary btn-small">احجز معاه</button>`;
+      <div class="doctor-fee">Fee: ${esc(d.fee)} EGP</div>
+      <button class="btn btn-primary btn-small">Book with this doctor</button>`;
     card.querySelector('button').onclick = () => { selectDoctor(d); document.querySelector('#book').scrollIntoView({ behavior: 'smooth' }); };
     grid.appendChild(card);
   }
@@ -64,7 +64,7 @@ async function init() {
   for (const d of state.doctors) {
     const el = document.createElement('div');
     el.className = 'doctor-option';
-    el.innerHTML = `<div class="dn">${esc(d.name)}</div><div class="ds">${esc(d.specialty)} — الكشف ${esc(d.fee)} جنيه</div>`;
+    el.innerHTML = `<div class="dn">${esc(d.name)}</div><div class="ds">${esc(d.specialty)} — fee ${esc(d.fee)} EGP</div>`;
     el.onclick = () => selectDoctor(d);
     el.dataset.id = d.id;
     sel.appendChild(el);
@@ -76,7 +76,7 @@ function selectDoctor(d) {
   document.querySelectorAll('.doctor-option').forEach(el => el.classList.toggle('selected', +el.dataset.id === d.id));
   $('#toStep2').disabled = false;
   $('#toStep3').disabled = true;
-  $('#slotsGrid').innerHTML = '<p class="muted">اختار يوم الأول</p>';
+  $('#slotsGrid').innerHTML = '<p class="muted">Pick a day first</p>';
   $('#daysRow').innerHTML = '';
 }
 
@@ -85,7 +85,7 @@ async function loadAvailability() {
   state.availability = data.days;
   const row = $('#daysRow');
   row.innerHTML = '';
-  if (!data.days.length) { row.innerHTML = '<p class="muted">مفيش مواعيد متاحة في الأسبوعين الجايين</p>'; return; }
+  if (!data.days.length) { row.innerHTML = '<p class="muted">No available times in the next two weeks</p>'; return; }
   for (const d of data.days) {
     const date = new Date(d.day + 'T12:00:00Z');
     const chip = document.createElement('button');
@@ -119,7 +119,7 @@ function selectDay(d, chip) {
 $('#toStep2').onclick = async () => { try { await loadAvailability(); gotoStep(2); } catch (e) { showError(e.message); } };
 $('#backTo1').onclick = () => gotoStep(1);
 $('#toStep3').onclick = () => {
-  $('#bookingSummary').textContent = `${state.doctor.name} (${state.doctor.specialty}) — يوم ${state.day} الساعة ${state.slot.label} — الكشف ${state.doctor.fee} جنيه`;
+  $('#bookingSummary').textContent = `${state.doctor.name} (${state.doctor.specialty}) — ${state.day} at ${state.slot.label} — fee ${state.doctor.fee} EGP`;
   gotoStep(3);
 };
 $('#backTo2').onclick = () => gotoStep(2);
@@ -133,10 +133,10 @@ $('#confirmBtn').onclick = async () => {
   try {
     const r = await api('/api/bookings', { body });
     $('#successBox').innerHTML = `<div class="check">✅</div>
-      <h3>حجزك اتأكد</h3>
-      <p>مع ${esc(r.doctor)} يوم ${esc(r.day)} الساعة ${esc(r.time)} — الكشف ${esc(r.fee)} جنيه</p>
+      <h3>Your booking is confirmed</h3>
+      <p>With ${esc(r.doctor)} on ${esc(r.day)} at ${esc(r.time)} — fee ${esc(r.fee)} EGP</p>
       <div class="ref">${esc(r.ref)}</div>
-      <p>خد سكرينشوت أو سجّل رقم الحجز — هتحتاجه لو حبيت تتابع أو تلغي الحجز.<br>ولو كتبت إيميلك هيوصلك تذكير قبل المعاد.</p>`;
+      <p>Take a screenshot or save the booking number — you will need it to track or cancel.<br>If you entered an email, a reminder arrives before the appointment.</p>`;
     gotoStep(4);
   } catch (e) { showError(e.message); }
 };
@@ -152,19 +152,19 @@ $('#trackBtn').onclick = async () => {
     const div = document.createElement('div');
     div.className = 'track-result';
     div.innerHTML = `<strong>${esc(b.patient_name)}</strong> — ${esc(b.doctor)} (${esc(b.specialty)})<br>
-      يوم ${esc(b.day)} الساعة ${esc(b.time)}<br>
-      الحالة: <span class="status-pill status-${esc(b.status)}">${esc(STATUS_AR[b.status] || b.status)}</span>
+      ${esc(b.day)} at ${esc(b.time)}<br>
+      Status: <span class="status-pill status-${esc(b.status)}">${esc(STATUS_EN[b.status] || b.status)}</span>
       <div style="margin-top:12px"></div>`;
     if (b.status === 'confirmed') {
       const btn = document.createElement('button');
       btn.className = 'btn btn-danger btn-small';
-      btn.textContent = 'إلغاء الحجز';
+      btn.textContent = 'Cancel booking';
       btn.onclick = async () => {
-        if (!confirm('متأكد إنك عايز تلغي الحجز؟')) return;
+        if (!confirm('Cancel this booking?')) return;
         try {
           await api(`/api/bookings/${b.ref}/cancel`, { body: { phone: $('#tPhone').value } });
           div.querySelector('.status-pill').className = 'status-pill status-cancelled';
-          div.querySelector('.status-pill').textContent = 'ملغي';
+          div.querySelector('.status-pill').textContent = 'Cancelled';
           btn.remove();
         } catch (e) { alert(e.message); }
       };

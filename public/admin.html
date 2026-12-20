@@ -1,50 +1,50 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>لوحة الإدارة — CliniCare</title>
+<title>Admin panel — CliniCare</title>
 <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
 <header class="topbar">
   <div class="container topbar-inner">
-    <div class="brand"><span class="brand-icon">🩺</span><span>لوحة الإدارة</span></div>
+    <div class="brand"><span class="brand-icon">🩺</span><span>Admin panel</span></div>
     <nav class="topnav">
-      <a href="/">صفحة الحجز</a>
-      <a href="#" id="logoutLink">خروج</a>
+      <a href="/">Booking page</a>
+      <a href="#" id="logoutLink">Sign out</a>
     </nav>
   </div>
 </header>
 
 <div class="container">
   <div class="login-card" id="loginCard">
-    <h2>دخول الإدارة</h2>
-    <p class="muted">أول مرة تدخل؟ الباسورد اللي هتكتبه هيبقى هو باسورد الإدارة.</p>
-    <input class="input hidden" id="setupToken" type="password" placeholder="ADMIN_SETUP_TOKEN (أول مرة بس)" style="margin-bottom:14px">
-    <input class="input" id="adminPass" type="password" placeholder="الباسورد" style="margin-bottom:14px">
-    <button class="btn btn-primary" id="loginBtn" style="width:100%">دخول</button>
+    <h2>Admin sign in</h2>
+    <p class="muted">First time here? The password you type becomes the admin password.</p>
+    <input class="input hidden" id="setupToken" type="password" placeholder="ADMIN_SETUP_TOKEN (first time only)" style="margin-bottom:14px">
+    <input class="input" id="adminPass" type="password" placeholder="Password" style="margin-bottom:14px">
+    <button class="btn btn-primary" id="loginBtn" style="width:100%">Sign in</button>
     <div class="form-error hidden" id="loginError"></div>
   </div>
 
   <div class="admin-layout hidden" id="adminLayout">
     <aside class="admin-side">
-      <button data-view="dashboard" class="active">الرئيسية</button>
-      <button data-view="bookings">الحجوزات</button>
-      <button data-view="doctors">الدكاترة والمواعيد</button>
-      <button data-view="settings">الإعدادات</button>
+      <button data-view="dashboard" class="active">Dashboard</button>
+      <button data-view="bookings">Bookings</button>
+      <button data-view="doctors">Doctors and hours</button>
+      <button data-view="settings">Settings</button>
     </aside>
     <main class="admin-main">
 
       <section class="admin-view" id="view-dashboard">
         <div class="stats-row">
-          <div class="stat-card"><div class="stat-num" id="stToday">0</div><div class="stat-label">حجوزات النهارده</div></div>
-          <div class="stat-card"><div class="stat-num" id="stUpcoming">0</div><div class="stat-label">حجوزات جاية</div></div>
-          <div class="stat-card"><div class="stat-num" id="stTotal">0</div><div class="stat-label">إجمالي الحجوزات</div></div>
-          <div class="stat-card"><div class="stat-num" id="stDoctors">0</div><div class="stat-label">دكاترة نشطين</div></div>
+          <div class="stat-card"><div class="stat-num" id="stToday">0</div><div class="stat-label">Bookings today</div></div>
+          <div class="stat-card"><div class="stat-num" id="stUpcoming">0</div><div class="stat-label">Upcoming bookings</div></div>
+          <div class="stat-card"><div class="stat-num" id="stTotal">0</div><div class="stat-label">All bookings</div></div>
+          <div class="stat-card"><div class="stat-num" id="stDoctors">0</div><div class="stat-label">Active doctors</div></div>
         </div>
         <div class="admin-panel">
-          <h3 style="color:var(--ink);margin-bottom:12px">حجوزات النهارده</h3>
+          <h3 style="color:var(--ink);margin-bottom:12px">Today's bookings</h3>
           <div id="todayTable"></div>
         </div>
       </section>
@@ -54,14 +54,14 @@
           <div class="filters">
             <input class="input" type="date" id="fDay">
             <select class="input" id="fStatus">
-              <option value="">كل الحالات</option>
-              <option value="confirmed">مؤكد</option>
-              <option value="arrived">وصل</option>
-              <option value="cancelled">ملغي</option>
-              <option value="no_show">محضرش</option>
+              <option value="">All statuses</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="arrived">Arrived</option>
+              <option value="cancelled">Cancelled</option>
+              <option value="no_show">No-show</option>
             </select>
-            <button class="btn btn-primary btn-small" id="applyFilters">تصفية</button>
-            <button class="btn btn-ghost btn-small" id="clearFilters">مسح</button>
+            <button class="btn btn-primary btn-small" id="applyFilters">Filter</button>
+            <button class="btn btn-ghost btn-small" id="clearFilters">Clear</button>
           </div>
           <div style="overflow-x:auto"><div id="bookingsTable"></div></div>
         </div>
@@ -69,50 +69,50 @@
 
       <section class="admin-view hidden" id="view-doctors">
         <div class="admin-panel">
-          <h3 style="color:var(--ink);margin-bottom:14px">الدكاترة</h3>
+          <h3 style="color:var(--ink);margin-bottom:14px">Doctors</h3>
           <div id="doctorsAdmin"></div>
-          <h4 style="color:var(--ink);margin:18px 0 8px">إضافة دكتور</h4>
+          <h4 style="color:var(--ink);margin:18px 0 8px">Add a doctor</h4>
           <div class="form-grid">
-            <div><label class="field-label">الاسم</label><input class="input" id="dName"></div>
-            <div><label class="field-label">التخصص</label><input class="input" id="dSpec"></div>
-            <div><label class="field-label">نبذة</label><input class="input" id="dBio"></div>
-            <div><label class="field-label">سعر الكشف (جنيه)</label><input class="input" id="dFee" type="number" min="0"></div>
+            <div><label class="field-label">Name</label><input class="input" id="dName"></div>
+            <div><label class="field-label">Specialty</label><input class="input" id="dSpec"></div>
+            <div><label class="field-label">Short bio</label><input class="input" id="dBio"></div>
+            <div><label class="field-label">Consultation fee (EGP)</label><input class="input" id="dFee" type="number" min="0"></div>
           </div>
-          <div class="pane-actions"><button class="btn btn-primary btn-small" id="addDoctor">إضافة</button></div>
-          <h4 style="color:var(--ink);margin:22px 0 8px">إضافة ميعاد شغل</h4>
+          <div class="pane-actions"><button class="btn btn-primary btn-small" id="addDoctor">Add</button></div>
+          <h4 style="color:var(--ink);margin:22px 0 8px">Add working hours</h4>
           <div class="form-grid">
-            <div><label class="field-label">الدكتور</label><select class="input" id="sDoctor"></select></div>
-            <div><label class="field-label">اليوم</label><select class="input" id="sWeekday">
-              <option value="6">السبت</option><option value="0">الأحد</option><option value="1">الاثنين</option>
-              <option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option>
-              <option value="5">الجمعة</option></select></div>
-            <div><label class="field-label">من الساعة</label><input class="input" id="sStart" type="time"></div>
-            <div><label class="field-label">للساعة</label><input class="input" id="sEnd" type="time"></div>
-            <div><label class="field-label">مدة الكشف (دقيقة)</label><input class="input" id="sSlot" type="number" value="30" min="5" max="120"></div>
+            <div><label class="field-label">Doctor</label><select class="input" id="sDoctor"></select></div>
+            <div><label class="field-label">Day</label><select class="input" id="sWeekday">
+              <option value="6">Saturday</option><option value="0">Sunday</option><option value="1">Monday</option>
+              <option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option>
+              <option value="5">Friday</option></select></div>
+            <div><label class="field-label">From</label><input class="input" id="sStart" type="time"></div>
+            <div><label class="field-label">To</label><input class="input" id="sEnd" type="time"></div>
+            <div><label class="field-label">Appointment length (minutes)</label><input class="input" id="sSlot" type="number" value="30" min="5" max="120"></div>
           </div>
-          <div class="pane-actions"><button class="btn btn-primary btn-small" id="addSched">إضافة الميعاد</button></div>
-          <h4 style="color:var(--ink);margin:22px 0 8px">إضافة يوم أجازة لدكتور</h4>
+          <div class="pane-actions"><button class="btn btn-primary btn-small" id="addSched">Add hours</button></div>
+          <h4 style="color:var(--ink);margin:22px 0 8px">Add a day off for a doctor</h4>
           <div class="form-grid">
-            <div><label class="field-label">الدكتور</label><select class="input" id="oDoctor"></select></div>
-            <div><label class="field-label">اليوم</label><input class="input" id="oDay" type="date"></div>
+            <div><label class="field-label">Doctor</label><select class="input" id="oDoctor"></select></div>
+            <div><label class="field-label">Day</label><input class="input" id="oDay" type="date"></div>
           </div>
-          <div class="pane-actions"><button class="btn btn-primary btn-small" id="addOff">إضافة الأجازة</button></div>
+          <div class="pane-actions"><button class="btn btn-primary btn-small" id="addOff">Add day off</button></div>
         </div>
       </section>
 
       <section class="admin-view hidden" id="view-settings">
         <div class="admin-panel">
-          <h3 style="color:var(--ink);margin-bottom:10px">بيانات العيادة</h3>
+          <h3 style="color:var(--ink);margin-bottom:10px">Clinic details</h3>
           <div class="form-grid">
-            <div><label class="field-label">اسم العيادة</label><input class="input" id="cName"></div>
-            <div><label class="field-label">التليفون</label><input class="input" id="cPhone" dir="ltr"></div>
-            <div><label class="field-label">العنوان</label><input class="input" id="cAddress"></div>
-            <div><label class="field-label">نبذة</label><input class="input" id="cAbout"></div>
+            <div><label class="field-label">Clinic name</label><input class="input" id="cName"></div>
+            <div><label class="field-label">Phone</label><input class="input" id="cPhone" dir="ltr"></div>
+            <div><label class="field-label">Address</label><input class="input" id="cAddress"></div>
+            <div><label class="field-label">About</label><input class="input" id="cAbout"></div>
           </div>
-          <div class="pane-actions"><button class="btn btn-primary btn-small" id="saveSettings">حفظ</button></div>
-          <h4 style="color:var(--ink);margin:22px 0 8px">تغيير باسورد الإدارة</h4>
-          <div style="max-width:320px"><input class="input" id="newPass" type="password" placeholder="باسورد جديد (6 حروف على الأقل)"></div>
-          <div class="pane-actions"><button class="btn btn-primary btn-small" id="changePass">تغيير</button></div>
+          <div class="pane-actions"><button class="btn btn-primary btn-small" id="saveSettings">Save</button></div>
+          <h4 style="color:var(--ink);margin:22px 0 8px">Change the admin password</h4>
+          <div style="max-width:320px"><input class="input" id="newPass" type="password" placeholder="New password (at least 6 characters)"></div>
+          <div class="pane-actions"><button class="btn btn-primary btn-small" id="changePass">Change</button></div>
         </div>
       </section>
 

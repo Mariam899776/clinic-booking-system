@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CliniCare — احجز ميعادك في العيادة أونلاين</title>
-<meta name="description" content="نظام حجز مواعيد للعيادات: اختار الدكتور والمعاد المناسب واحجز في أقل من دقيقة.">
+<title>CliniCare — book your clinic appointment online</title>
+<meta name="description" content="Appointment booking for clinics: pick the doctor and the time that suits you and book in under a minute.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%A9%BA%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="/assets/app.css">
 </head>
@@ -13,10 +13,10 @@
   <div class="container topbar-inner">
     <div class="brand"><span class="brand-icon">🩺</span><span id="clinicName">CliniCare</span></div>
     <nav class="topnav">
-      <a href="#doctors">الدكاترة</a>
-      <a href="#book">احجز</a>
-      <a href="#track">تابع حجزك</a>
-      <a href="/admin.html">الإدارة</a>
+      <a href="#doctors">Doctors</a>
+      <a href="#book">Book</a>
+      <a href="#track">Track booking</a>
+      <a href="/admin.html">Admin</a>
     </nav>
   </div>
 </header>
@@ -24,22 +24,22 @@
 <section class="hero">
   <div class="container hero-inner">
     <div class="hero-text">
-      <h1>احجز ميعادك في العيادة<br><span class="accent">من غير مكالمة ولا انتظار</span></h1>
-      <p id="clinicAbout">اختار التخصص والدكتور والمعاد اللي يناسبك، وهيوصلك تأكيد الحجز فورًا برقم مرجعي.</p>
+      <h1>Book your clinic appointment<br><span class="accent">without a phone call or a wait</span></h1>
+      <p id="clinicAbout">Pick the specialty, the doctor and the time that suits you, and the booking is confirmed straight away with a reference number.</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="#book">احجز دلوقتي</a>
-        <a class="btn btn-ghost" href="#doctors">شوف الدكاترة</a>
+        <a class="btn btn-primary" href="#book">Book now</a>
+        <a class="btn btn-ghost" href="#doctors">See the doctors</a>
       </div>
       <div class="hero-meta" id="clinicMeta"></div>
     </div>
     <div class="hero-card">
-      <div class="hero-card-title">لييه الحجز أونلاين؟</div>
+      <div class="hero-card-title">Why book online?</div>
       <ul>
-        <li>⚡ تأكيد فوري برقم حجز</li>
-        <li>🕐 المواعيد المتاحة لحظة بلحظة</li>
-        <li>🔒 المعاد بيتقفل ليك لوحدك، مستحيل حجز مزدوج</li>
-        <li>✉️ تذكير بالموعد قبلها</li>
-        <li>❌ تقدر تلغي بسهولة لو ظرف طارئ</li>
+        <li>⚡ Instant confirmation with a booking number</li>
+        <li>🕐 Available times, up to the minute</li>
+        <li>🔒 The slot is locked for you alone, no double booking</li>
+        <li>✉️ A reminder before the appointment</li>
+        <li>❌ Easy to cancel if something comes up</li>
       </ul>
     </div>
   </div>
@@ -47,56 +47,56 @@
 
 <section id="doctors" class="section">
   <div class="container">
-    <h2 class="section-title">الدكاترة</h2>
-    <div class="doctors-grid" id="doctorsGrid"><div class="loading">بنحمّل…</div></div>
+    <h2 class="section-title">Doctors</h2>
+    <div class="doctors-grid" id="doctorsGrid"><div class="loading">Loading…</div></div>
   </div>
 </section>
 
 <section id="book" class="section section-alt">
   <div class="container">
-    <h2 class="section-title">احجز ميعادك</h2>
+    <h2 class="section-title">Book your appointment</h2>
     <div class="booking-card">
       <ol class="steps" id="steps">
-        <li class="step active" data-step="1"><span>1</span>الدكتور</li>
-        <li class="step" data-step="2"><span>2</span>المعاد</li>
-        <li class="step" data-step="3"><span>3</span>بياناتك</li>
-        <li class="step" data-step="4"><span>4</span>تأكيد</li>
+        <li class="step active" data-step="1"><span>1</span>Doctor</li>
+        <li class="step" data-step="2"><span>2</span>Time</li>
+        <li class="step" data-step="3"><span>3</span>Your details</li>
+        <li class="step" data-step="4"><span>4</span>Confirm</li>
       </ol>
 
       <div class="step-pane" id="pane1">
-        <label class="field-label">اختار الدكتور</label>
+        <label class="field-label">Choose a doctor</label>
         <div class="doctor-select" id="doctorSelect"></div>
-        <div class="pane-actions"><button class="btn btn-primary" id="toStep2" disabled>التالي</button></div>
+        <div class="pane-actions"><button class="btn btn-primary" id="toStep2" disabled>Next</button></div>
       </div>
 
       <div class="step-pane hidden" id="pane2">
-        <label class="field-label">اختار اليوم</label>
+        <label class="field-label">Choose a day</label>
         <div class="days-row" id="daysRow"></div>
-        <label class="field-label">المواعيد المتاحة</label>
-        <div class="slots-grid" id="slotsGrid"><p class="muted">اختار يوم الأول</p></div>
+        <label class="field-label">Available times</label>
+        <div class="slots-grid" id="slotsGrid"><p class="muted">Pick a day first</p></div>
         <div class="pane-actions">
-          <button class="btn btn-ghost" id="backTo1">رجوع</button>
-          <button class="btn btn-primary" id="toStep3" disabled>التالي</button>
+          <button class="btn btn-ghost" id="backTo1">Back</button>
+          <button class="btn btn-primary" id="toStep3" disabled>Next</button>
         </div>
       </div>
 
       <div class="step-pane hidden" id="pane3">
         <div class="form-grid">
-          <div><label class="field-label">الاسم بالكامل *</label><input class="input" id="pName" type="text" maxlength="100" placeholder="مثال: مريم محمد"></div>
-          <div><label class="field-label">رقم الموبايل *</label><input class="input" id="pPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" dir="ltr"></div>
-          <div><label class="field-label">الإيميل (اختياري، للتذكير)</label><input class="input" id="pEmail" type="email" maxlength="120" placeholder="name@example.com" dir="ltr"></div>
-          <div><label class="field-label">ملاحظات (اختياري)</label><input class="input" id="pNotes" type="text" maxlength="300" placeholder="أي حاجة تحب توصلها للدكتور"></div>
+          <div><label class="field-label">Full name *</label><input class="input" id="pName" type="text" maxlength="100" placeholder="e.g. Mona Mohamed"></div>
+          <div><label class="field-label">Mobile number *</label><input class="input" id="pPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" dir="ltr"></div>
+          <div><label class="field-label">Email (optional, for the reminder)</label><input class="input" id="pEmail" type="email" maxlength="120" placeholder="name@example.com" dir="ltr"></div>
+          <div><label class="field-label">Notes (optional)</label><input class="input" id="pNotes" type="text" maxlength="300" placeholder="Anything you want the doctor to know"></div>
         </div>
         <div class="booking-summary" id="bookingSummary"></div>
         <div class="pane-actions">
-          <button class="btn btn-ghost" id="backTo2">رجوع</button>
-          <button class="btn btn-primary" id="confirmBtn">أكّد الحجز</button>
+          <button class="btn btn-ghost" id="backTo2">Back</button>
+          <button class="btn btn-primary" id="confirmBtn">Confirm booking</button>
         </div>
       </div>
 
       <div class="step-pane hidden" id="pane4">
         <div class="success-box" id="successBox"></div>
-        <div class="pane-actions"><button class="btn btn-ghost" id="newBookingBtn">حجز جديد</button></div>
+        <div class="pane-actions"><button class="btn btn-ghost" id="newBookingBtn">New booking</button></div>
       </div>
       <div class="form-error hidden" id="formError"></div>
     </div>
@@ -105,13 +105,13 @@
 
 <section id="track" class="section">
   <div class="container">
-    <h2 class="section-title">تابع حجزك</h2>
+    <h2 class="section-title">Track your booking</h2>
     <div class="track-card">
       <div class="form-grid">
-        <div><label class="field-label">رقم الحجز</label><input class="input" id="tRef" type="text" placeholder="CLN-123456" dir="ltr"></div>
-        <div><label class="field-label">رقم الموبايل</label><input class="input" id="tPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" dir="ltr"></div>
+        <div><label class="field-label">Booking number</label><input class="input" id="tRef" type="text" placeholder="CLN-123456" dir="ltr"></div>
+        <div><label class="field-label">Mobile number</label><input class="input" id="tPhone" type="tel" inputmode="numeric" maxlength="11" placeholder="01xxxxxxxxx" dir="ltr"></div>
       </div>
-      <div class="pane-actions"><button class="btn btn-primary" id="trackBtn">استعلام</button></div>
+      <div class="pane-actions"><button class="btn btn-primary" id="trackBtn">Look up</button></div>
       <div id="trackResult"></div>
     </div>
   </div>

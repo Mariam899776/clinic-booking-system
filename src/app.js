@@ -29,7 +29,7 @@ function rateLimit(max, windowMs) {
     const key = req.ip || 'unknown';
     let rec = hits.get(key);
     if (!rec || now > rec.reset) { rec = { count: 0, reset: now + windowMs }; hits.set(key, rec); }
-    if (++rec.count > max) return res.status(429).json({ error: 'محاولات كتير، جرّب بعد شوية' });
+    if (++rec.count > max) return res.status(429).json({ error: 'Too many attempts, try again in a while' });
     next();
   };
 }
@@ -64,7 +64,7 @@ function createApp(db) {
   // ---------- public API ----------
   app.get('/api/clinic', wrap(async (req, res) => {
     res.json({
-      name: (await getSetting(db, 'clinic_name')) || 'العيادة',
+      name: (await getSetting(db, 'clinic_name')) || 'the clinic',
       phone: (await getSetting(db, 'clinic_phone')) || '',
       address: (await getSetting(db, 'clinic_address')) || '',
       about: (await getSetting(db, 'clinic_about')) || ''
@@ -79,7 +79,7 @@ function createApp(db) {
   app.get('/api/doctors/:id/availability', wrap(async (req, res) => {
     const doctorId = parseInt(req.params.id, 10);
     const doctor = await db.prepare('SELECT id, name, specialty, fee FROM doctors WHERE id = ? AND active = 1').get(doctorId);
-    if (!doctor) return res.status(404).json({ error: 'الدكتور مش موجود' });
+    if (!doctor) return res.status(404).json({ error: 'That doctor was not found' });
     const now = cairoParts();
     const days = [];
     for (let i = 0; i < 14 && days.length < 7; i++) {
@@ -105,26 +105,26 @@ function createApp(db) {
     const email = clean(b.patient_email, 120);
     const notes = clean(b.notes, 500);
 
-    if (!name || name.length < 3) return res.status(400).json({ error: 'اكتب الاسم بالكامل' });
-    if (!validPhone(phone)) return res.status(400).json({ error: 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01' });
-    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'الإيميل مش صحيح' });
+    if (!name || name.length < 3) return res.status(400).json({ error: 'Please type the full name' });
+    if (!validPhone(phone)) return res.status(400).json({ error: 'The mobile number must be 11 digits and start with 01' });
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: 'That email address is not valid' });
     if (!validDay(day) || !Number.isInteger(startMin) || startMin < 0 || startMin >= 1440) {
-      return res.status(400).json({ error: 'الموعد المختار مش صحيح' });
+      return res.status(400).json({ error: 'The chosen time is not valid' });
     }
     const doctor = await db.prepare('SELECT * FROM doctors WHERE id = ? AND active = 1').get(doctorId);
-    if (!doctor) return res.status(404).json({ error: 'الدكتور مش موجود' });
+    if (!doctor) return res.status(404).json({ error: 'That doctor was not found' });
 
     // The slot must really be free: regenerate availability and check membership.
     const now = cairoParts();
-    if (day < now.day || day > addDays(now.day, 13)) return res.status(400).json({ error: 'الحجز متاح لأسبوعين قدام بس' });
+    if (day < now.day || day > addDays(now.day, 13)) return res.status(400).json({ error: 'Bookings are open for the next two weeks only' });
     if (await db.prepare('SELECT 1 FROM time_off WHERE doctor_id = ? AND day = ?').get(doctorId, day)) {
-      return res.status(409).json({ error: 'الدكتور مش موجود في اليوم ده' });
+      return res.status(409).json({ error: 'The doctor does not work on that day' });
     }
     const weekday = new Date(day + 'T12:00:00Z').getUTCDay();
     const rows = await db.prepare('SELECT * FROM schedules WHERE doctor_id = ? AND weekday = ?').all(doctorId, weekday);
     const booked = new Set((await db.prepare("SELECT start_min FROM bookings WHERE doctor_id = ? AND day = ? AND status != 'cancelled'").all(doctorId, day)).map(r => r.start_min));
     const free = generateSlots(rows, booked, day, now).map(s => s.start_min);
-    if (!free.includes(startMin)) return res.status(409).json({ error: 'المعاد ده اتاحجز أو مش متاح، اختار معاد تاني' });
+    if (!free.includes(startMin)) return res.status(409).json({ error: 'That time is already booked or not available, please pick another' });
 
     const ref = 'CLN-' + String(crypto.randomInt(100000, 999999));
     try {
@@ -134,7 +134,7 @@ function createApp(db) {
     } catch (e) {
       // 23505 is Postgres telling us the slot index rejected a second booking for the same time.
       if (e.code === '23505' || String(e.message).includes('duplicate key')) {
-        return res.status(409).json({ error: 'المعاد ده اتاحجز دلوقتي، اختار معاد تاني' });
+        return res.status(409).json({ error: 'That time was just booked, please pick another' });
       }
       throw e;
     }
@@ -147,7 +147,7 @@ function createApp(db) {
     const row = await db.prepare(`SELECT b.ref, b.day, b.start_min, b.status, b.patient_name, d.name AS doctor_name, d.specialty
                             FROM bookings b JOIN doctors d ON d.id = b.doctor_id
                             WHERE b.ref = ? AND b.patient_phone = ?`).get(ref, phone);
-    if (!row) return res.status(404).json({ error: 'مفيش حجز بالبيانات دي' });
+    if (!row) return res.status(404).json({ error: 'No booking matches those details' });
     res.json({ booking: { ref: row.ref, day: row.day, time: fmtTime(row.start_min), status: row.status, patient_name: row.patient_name, doctor: row.doctor_name, specialty: row.specialty } });
   }));
 
@@ -155,7 +155,7 @@ function createApp(db) {
     const ref = clean(req.params.ref, 20).toUpperCase();
     const phone = clean((req.body || {}).phone, 20);
     const row = await db.prepare('SELECT * FROM bookings WHERE ref = ? AND patient_phone = ?').get(ref, phone);
-    if (!row) return res.status(404).json({ error: 'مفيش حجز بالبيانات دي' });
+    if (!row) return res.status(404).json({ error: 'No booking matches those details' });
     if (row.status === 'cancelled') return res.json({ ok: true });
     await db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(row.id);
     res.json({ ok: true });
@@ -173,7 +173,7 @@ function createApp(db) {
   // Every admin route goes through this. The session is looked up in the database, so a
   // stolen cookie stops working as soon as the session row is gone or expires.
   const requireAdmin = wrap(async (req, res, next) => {
-    if (!(await adminFromReq(req))) return res.status(401).json({ error: 'سجّل دخول الأول' });
+    if (!(await adminFromReq(req))) return res.status(401).json({ error: 'Please sign in first' });
     next();
   });
 
@@ -181,7 +181,7 @@ function createApp(db) {
     // The first password typed on a fresh database becomes the admin password, and it is
     // stored as a scrypt hash. After that the stored hash decides.
     const password = String((req.body || {}).password || '');
-    if (!password || password.length < 6) return res.status(400).json({ error: 'الباسورد لازم يكون 6 حروف على الأقل' });
+    if (!password || password.length < 6) return res.status(400).json({ error: 'The password must be at least 6 characters' });
     const stored = await getSetting(db, 'admin_password_hash');
     if (!stored) {
       // Nobody becomes the admin just by being the first visitor: the deployment's
@@ -190,11 +190,11 @@ function createApp(db) {
       // A clone run on the machine itself may create the first password with no setup.
       const ip = req.ip || (req.socket && req.socket.remoteAddress);
       if (!firstAdminAllowed(ip, process.env.ADMIN_SETUP_TOKEN, (req.body || {}).setup_token)) {
-        return res.status(403).json({ error: 'مفيش باسورد إدارة لسه. حطي ADMIN_SETUP_TOKEN في إعدادات السيرفر واكتبيه هنا عشان تعملي أول باسورد.' });
+        return res.status(403).json({ error: 'There is no admin password yet. Set ADMIN_SETUP_TOKEN in the server settings and type it here to create the first password.' });
       }
       await setSetting(db, 'admin_password_hash', hashPassword(password));
     } else if (!verifyPassword(password, stored)) {
-      return res.status(401).json({ error: 'الباسورد غلط' });
+      return res.status(401).json({ error: 'Wrong password' });
     }
     const token = crypto.randomBytes(24).toString('hex');
     const now = new Date();
@@ -236,9 +236,9 @@ function createApp(db) {
   app.post('/api/admin/bookings/:id/status', requireAdmin, wrap(async (req, res) => {
     const id = parseInt(req.params.id, 10);
     const status = clean((req.body || {}).status, 20);
-    if (!BOOKING_STATUSES.includes(status)) return res.status(400).json({ error: 'حالة غلط' });
+    if (!BOOKING_STATUSES.includes(status)) return res.status(400).json({ error: 'Unknown status' });
     const r = await db.prepare('UPDATE bookings SET status = ? WHERE id = ?').run(status, id);
-    if (!r.changes) return res.status(404).json({ error: 'الحجز مش موجود' });
+    if (!r.changes) return res.status(404).json({ error: 'That booking was not found' });
     res.json({ ok: true });
   }));
 
@@ -253,7 +253,7 @@ function createApp(db) {
     const b = req.body || {};
     const name = clean(b.name, 100), specialty = clean(b.specialty, 100), bio = clean(b.bio, 500);
     const fee = parseInt(b.fee, 10) || 0;
-    if (!name || !specialty) return res.status(400).json({ error: 'الاسم والتخصص مطلوبين' });
+    if (!name || !specialty) return res.status(400).json({ error: 'Name and specialty are required' });
     const r = await db.prepare('INSERT INTO doctors (name, specialty, bio, fee) VALUES (?, ?, ?, ?) RETURNING id').run(name, specialty, bio, fee);
     res.status(201).json({ id: r.lastInsertRowid });
   }));
@@ -262,7 +262,7 @@ function createApp(db) {
     const id = parseInt(req.params.id, 10);
     const b = req.body || {};
     const doctor = await db.prepare('SELECT * FROM doctors WHERE id = ?').get(id);
-    if (!doctor) return res.status(404).json({ error: 'الدكتور مش موجود' });
+    if (!doctor) return res.status(404).json({ error: 'That doctor was not found' });
     await db.prepare('UPDATE doctors SET name = ?, specialty = ?, bio = ?, fee = ?, active = ? WHERE id = ?')
       .run(clean(b.name, 100) || doctor.name, clean(b.specialty, 100) || doctor.specialty,
         clean(b.bio, 500), parseInt(b.fee, 10) || 0, b.active ? 1 : 0, id);
@@ -274,8 +274,8 @@ function createApp(db) {
     const doctorId = parseInt(b.doctor_id, 10);
     const weekday = parseInt(b.weekday, 10);
     const start = parseInt(b.start_min, 10), end = parseInt(b.end_min, 10), slot = parseInt(b.slot_minutes, 10) || 30;
-    if (!(await db.prepare('SELECT 1 FROM doctors WHERE id = ?').get(doctorId))) return res.status(404).json({ error: 'الدكتور مش موجود' });
-    if (!(weekday >= 0 && weekday <= 6) || !(start < end) || slot < 5 || slot > 120) return res.status(400).json({ error: 'المواعيد مش صحيحة' });
+    if (!(await db.prepare('SELECT 1 FROM doctors WHERE id = ?').get(doctorId))) return res.status(404).json({ error: 'That doctor was not found' });
+    if (!(weekday >= 0 && weekday <= 6) || !(start < end) || slot < 5 || slot > 120) return res.status(400).json({ error: 'Those working hours are not valid' });
     const r = await db.prepare('INSERT INTO schedules (doctor_id, weekday, start_min, end_min, slot_minutes) VALUES (?, ?, ?, ?, ?) RETURNING id').run(doctorId, weekday, start, end, slot);
     res.status(201).json({ id: r.lastInsertRowid });
   }));
@@ -289,8 +289,8 @@ function createApp(db) {
     const b = req.body || {};
     const doctorId = parseInt(b.doctor_id, 10);
     const day = clean(b.day, 10);
-    if (!(await db.prepare('SELECT 1 FROM doctors WHERE id = ?').get(doctorId))) return res.status(404).json({ error: 'الدكتور مش موجود' });
-    if (!validDay(day)) return res.status(400).json({ error: 'اليوم مش صحيح' });
+    if (!(await db.prepare('SELECT 1 FROM doctors WHERE id = ?').get(doctorId))) return res.status(404).json({ error: 'That doctor was not found' });
+    if (!validDay(day)) return res.status(400).json({ error: 'That day is not valid' });
     await db.prepare('INSERT INTO time_off (doctor_id, day) VALUES (?, ?)').run(doctorId, day);
     res.status(201).json({ ok: true });
   }));
@@ -319,7 +319,7 @@ function createApp(db) {
 
   app.post('/api/admin/password', requireAdmin, wrap(async (req, res) => {
     const password = String((req.body || {}).password || '');
-    if (password.length < 6) return res.status(400).json({ error: 'الباسورد لازم يكون 6 حروف على الأقل' });
+    if (password.length < 6) return res.status(400).json({ error: 'The password must be at least 6 characters' });
     await setSetting(db, 'admin_password_hash', hashPassword(password));
     res.json({ ok: true });
   }));
@@ -332,7 +332,7 @@ function createApp(db) {
   app.use((err, req, res, next) => {
     console.error('[app]', err.message);
     if (res.headersSent) return next(err);
-    res.status(500).json({ error: 'حصلت مشكلة، جرّب تاني' });
+    res.status(500).json({ error: 'Something went wrong, please try again' });
   });
   return app;
 }
