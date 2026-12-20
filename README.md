@@ -125,9 +125,9 @@ manual setup.
 
 ## Screenshots
 
-| Home | Mobile | Admin login |
-|---|---|---|
-| ![home](screenshots/home.png) | ![mobile](screenshots/mobile.png) | ![admin](screenshots/admin-login.png) |
+| Home | Admin dashboard |
+|---|---|
+| ![home](screenshots/home.png) | ![admin](screenshots/admin-login.png) |
 
 ## Roadmap
 
